@@ -1,0 +1,62 @@
+name: Test and deploy to Heroku
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: heroku-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: '.python-version'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Test saved model and Flask routes
+        run: python -m unittest discover -s tests -v
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Deploy tested revision to Heroku Git
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          HEROKU_APP_NAME: ${{ vars.HEROKU_APP_NAME }}
+        run: |
+          set -euo pipefail
+          : "${HEROKU_API_KEY:?Set the repository secret HEROKU_API_KEY}"
+          : "${HEROKU_APP_NAME:?Set the repository variable HEROKU_APP_NAME}"
+          umask 077
+          printf 'machine git.heroku.com\n  login heroku\n  password %s\n' "$HEROKU_API_KEY" > "$HOME/.netrc"
+          trap 'rm -f "$HOME/.netrc"' EXIT
+          git push "https://git.heroku.com/${HEROKU_APP_NAME}.git" HEAD:main
+      - name: Verify deployed health and prediction
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          HEROKU_APP_NAME: ${{ vars.HEROKU_APP_NAME }}
+        run: |
+          set -euo pipefail
+          URL=$(curl --fail --silent --show-error -H "Authorization: Bearer $HEROKU_API_KEY" -H 'Accept: application/vnd.heroku+json; version=3' "https://api.heroku.com/apps/$HEROKU_APP_NAME" | python -c 'import json,sys; print(json.load(sys.stdin)["web_url"].rstrip("/"))')
+          curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 "$URL/health"
+          python - "$URL" <<'PY'
+          import json, sys, urllib.parse, urllib.request
+          report = json.load(open('model_results.json'))
+          form = urllib.parse.urlencode(report['sample_features']).encode()
+          with urllib.request.urlopen(sys.argv[1] + '/', data=form, timeout=30) as response:
+              assert f'class {report["sample_prediction"]}' in response.read().decode()
+          print('Live reference prediction verified.')
+          PY
+          echo "Deployed URL: $URL"

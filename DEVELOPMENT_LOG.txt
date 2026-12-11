@@ -1,0 +1,64 @@
+ANA 680 Module 2 — development and validation log
+
+Environment: Python 3.13.5; XGBoost 3.1.3; scikit-learn 1.8.0.
+
+Training run:
+{
+  "algorithm": "XGBoost",
+  "xgboost_version": "3.1.3",
+  "data_sha256": "402c585309c399237740f635ef9919dc512cca12cbeb20de5e563a4593f22b64",
+  "original_records": 699,
+  "complete_records": 683,
+  "training_records": 512,
+  "test_records": 171,
+  "random_state": 42,
+  "test_size": 0.25,
+  "accuracy": 0.9707602339181286,
+  "confusion_matrix": [
+    [
+      106,
+      5
+    ],
+    [
+      0,
+      60
+    ]
+  ],
+  "label_order": [
+    2,
+    4
+  ],
+  "sample_features": {
+    "ClumpThickness": 5,
+    "UniformityOfCellSize": 2,
+    "UniformityOfCellShape": 2,
+    "MarginalAdhesion": 2,
+    "SingleEpithelialCellSize": 1,
+    "BareNuclei": 1,
+    "BlandChromatin": 2,
+    "NormalNucleoli": 1,
+    "Mitoses": 1
+  },
+  "sample_actual": 2,
+  "sample_prediction": 2,
+  "pickle_reload_verified": true
+}
+Model saved: breast_cancer_model.pkl; reloaded predictions verified.
+
+Model tests:
+test_bad_input (test_model.ModelTests.test_bad_input) ... ok
+test_reference_prediction (test_model.ModelTests.test_reference_prediction) ... ok
+test_valid_labels (test_model.ModelTests.test_valid_labels) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.785s
+
+OK
+
+Python compileall passed. Workflow YAML parsed (test and deploy jobs).
+
+Blocked checks and troubleshooting:
+Flask and Gunicorn were not installed in the available environment. Created a temporary virtual environment and tried installing both pinned packages. The package installer reported:
+ERROR: Could not find a version that satisfies the requirement Flask==3.1.2 (from versions: none)
+ERROR: No matching distribution found for Flask==3.1.2
+The temporary venv also lacked pandas, producing ModuleNotFoundError: No module named 'pandas'. Re-ran training and model tests in the available Python environment, which had the required ML packages. Training and three model tests passed. Full Flask route tests are included but remain unexecuted here. Run them on the Mac or GitHub Actions after dependency installation. No live Heroku or GitHub deployment attempted; account setup is pending. These are local development limitations, not Heroku errors.

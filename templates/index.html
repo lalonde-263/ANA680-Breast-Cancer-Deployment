@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breast Cancer Classifier | ANA 680</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main>
+<header><p class="eyebrow">NATIONAL UNIVERSITY · ANA 680 · MODULE 2</p>
+<h1>Breast cancer classification</h1><p>Enter the nine Wisconsin dataset feature scores to test the deployed XGBoost model.</p></header>
+<aside>Educational demonstration only. Not a medical diagnosis or clinical decision tool. Use fictional or public dataset examples only; do not enter personal patient information.</aside>
+<form action="{{ url_for('index') }}" method="post">
+<div class="fields">
+{% for key, label in fields %}<div><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" type="number" min="1" max="10" step="1" required value="{{ values.get(key, '') }}" placeholder="1–10"></div>{% endfor %}
+</div><button type="submit">Predict class</button></form>
+{% if error %}<section class="result" role="alert"><h2>Check input</h2><p>{{ error }}</p></section>{% endif %}
+{% if result %}<section class="result" aria-live="polite"><h2>Model prediction</h2><p id="prediction">{{ result }}</p><small>Model output only; clinical validity has not been established.</small></section>{% endif %}
+<footer>Zachary LaLonde · XGBoost · UCI Breast Cancer Wisconsin (Original)</footer>
+</main></body></html>
